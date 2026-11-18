@@ -13,18 +13,21 @@ The repo root is the addon folder inside the live client, so edits are live on
 
 ## Layout
 
-Current, and staying for M1-M2:
+The split is the layout, and the TOC must load every file in it:
 
-- `ActionBarProfiles.toc` — header + load order
-- `ActionBarProfiles.lua` — save/load/commands/GUI logic
-- `ActionBarProfiles.xml` — minimap icon, dropdown, tooltip
+- `ActionBarProfiles.toc` — header + load order: `core.lua`, `commands.lua`,
+  `gui.lua`, then `ActionBarProfiles.xml`
+- `core.lua` — bar-geometry probes, save/load, persistence, migration
+- `commands.lua` — slash parsing and dispatch
+- `gui.lua` — minimap icon, dropdown, save popup
+- `ActionBarProfiles.xml` — frame declarations. Every script it calls
+  (`ABP_OnLoad`, `ABP_OnEvent`, `ABP_OnClick`, `ABPButton_*`) must be defined by
+  exactly one loaded Lua file.
 - `docs/` — project guidelines
 - `Images/abp.tga` — minimap icon
 
-Split only when `ActionBarProfiles.lua` passes ~500 lines, into
-`core.lua` (data + persistence), `commands.lua` (slash handling),
-`gui.lua` + `gui.xml` (icon, dropdown, popups). Load order: libs → core →
-commands → gui.
+`ActionBarProfiles.lua` is the inherited monolith: delete bodies from it as they
+move into the split, and never ship two definitions of the same global.
 
 ## Naming
 

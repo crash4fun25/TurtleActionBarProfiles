@@ -37,6 +37,7 @@ vanilla name-string APIs. On OctoWoW the layout primitives differ:
 - **M0 — Baseline.** Run the unmodified addon on OctoWoW. Record which bars
   exist, which save/load round-trips succeed, and every chat error printed.
   Output: `docs/COMPATIBILITY.md` "field notes" filled in.
+  Probe surface: `/abp diag`, `/abp dump [profile]`, `/abp cursor`.
 - **M1 — Correctness.** Runtime bar bounds, feature detection for SuperWoW,
   cursor cleanup on all paths, CVar restore on all paths, `string.gfind`
   preserved, single chat-print helper.
@@ -46,8 +47,16 @@ vanilla name-string APIs. On OctoWoW the layout primitives differ:
 - **M3 — Interface.** Slash-command parsing hardened (trim, quoting, `/abp
   help`), sorted profile list, GUI refresh after save/delete, minimap drag
   preserved, no frame leaking on UI load.
-- **M4 — Stretch.** Profile export/import as a text string, per-bar copy/paste,
-  bonus-bar awareness in the GUI. Only after M1-M3 pass.
+
+Status: the M1, M2 and M3 code is in the tree, and M4 was dropped as a goal.
+M0 is half done offline: the SavedVariables on disk, the DLL string tables and the profile format are
+recorded in `docs/COMPATIBILITY.md`, and the in-game rows stay open until `/abp diag` output is
+pasted in from N'Zoth.
+None of the three is done by the definition of done: the M1-M3 checklists in
+`docs/TESTING.md` have to be run on N'Zoth and the numbers written into
+`docs/COMPATIBILITY.md`. M3 has one extra gate — the split files
+(`core.lua`, `commands.lua`, `gui.lua`) are not in the TOC, so the client is
+still running the monolith.
 
 ## Non-goals
 

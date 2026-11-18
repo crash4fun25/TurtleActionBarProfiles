@@ -2,7 +2,7 @@
 ## Title: ActionBarProfiles
 ## Author: Ermean <Vanguard>, Emerald Dream 1.12.1, Feenix
 ## Notes: Save and load action bar profiles
-## Version: 1.1
+## Version: 1.2
 ## SavedVariables: ABP_Layout, ABP_ButtonPosition
 ActionBarProfiles.lua
 ActionBarProfiles.xml
