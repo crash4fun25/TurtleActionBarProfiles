@@ -22,6 +22,18 @@ in game, in the live addon folder. Test on a character you can wreck, on the
 | Minimap icon right-drag | icon follows the cursor, position persists after `/reload` |
 | Logout/login | icon position and profiles intact |
 
+## M1 checks (run with the smoke matrix)
+
+- `SetCVar("autoSelfCast", 1)` then `/abp save test`: `GetCVar("autoSelfCast")`
+  is back to `1` afterwards, and `/abp load test` leaves it at `1` as well.
+- Load a profile that contains a spell you have not learned, a macro that does
+  not exist, and an item you do not own: every line names the slot, and
+  `/dump GetCursorInfo()` (or `CursorHasItem()`) shows an empty cursor.
+- `/abp save test` with the mod stack disabled (stock 1.12 behaviour): no red
+  error, the save completes through the fallbacks.
+- Bonus bar: save/load a class with a bonus bar and confirm only slots that
+  exist are touched.
+
 ## Load-path matrix (run for M2 changes)
 
 - Save with a bag item, an equipped item, and a macro on the bars; reload UI;
@@ -49,6 +61,7 @@ in game, in the live addon folder. Test on a character you can wreck, on the
 
 - Temporary `ABP_DEBUG` flag for verbose slot-by-slot output; must be off before
   commit.
+- `/abp bounds` prints what the client reports: `GetNumActionBars`, `GetMaxActionButtons`, `HasBonusActionBar`, `C_ActionBar:GetNumBars`, and the slot limit ABP will use. Copy it into the field notes.
 - `/dump` (SuperWoW) for `GetNumActionBars()`, `GetMaxActionButtons()`,
   `HasBonusActionBar()`, `GetCursorInfo()`, `GetCVar("autoSelfCast")`.
 - Record the numbers you collect into `docs/COMPATIBILITY.md` field notes.

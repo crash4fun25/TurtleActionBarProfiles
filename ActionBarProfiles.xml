@@ -75,10 +75,5 @@
 				<Offset><AbsDimension x="0" y="100"/></Offset>
 			</Anchor>
 		</Anchors>
-		<Scripts>
-			<Onload>
-				this:SetOwner(this, "ANCHOR_NONE");
-			</Onload>
-		</Scripts>
 	</GameTooltip>
 </Ui>
