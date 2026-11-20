@@ -2,61 +2,47 @@
 
 ## Mission
 
-Take the 2018 ActionBarProfiles addon (vanilla 1.12, written for Kronos/Emerald
-Dream) and make it a dependable action-bar manager for OctoWoW, a Turtle WoW
-core server running the patched 1.12.1 client. The addon must keep working for
-players who have existing saved profiles, and must survive the modern client
-mod stack (SuperWoW, ClassicAPI, VanillaHelpers).
+Keep Turtle ActionBarProfiles a dependable action-bar manager on OctoWoW (Turtle WoW core,
+patched 1.12.1 client with SuperWoW + ClassicAPI), for players who already have saved
+profiles. The addon stays dependency-free.
 
-Core feature set that must keep working:
+Core set that must keep working:
 
-1. Save the full action-bar layout for the character into a named profile.
-2. Load a named profile, reporting anything that can no longer be placed.
-3. List, remove, and load profiles from chat and from the minimap GUI.
+1. Save the full action-bar layout into a named profile.
+2. Load a named profile: place every entry, empty the slots the profile does not have,
+   report what cannot be placed and any slot the client will not empty.
+3. List, remove and load from chat and from the minimap GUI.
 4. A draggable minimap icon for the dropdown UI.
 
-## Why adaptation is needed
+## Shipped (closed goals)
 
-The original code was written against one private server, one client, and the
-vanilla name-string APIs. On OctoWoW the layout primitives differ:
+The adaptation rewrite is in the tree, so the original goals are closed: runtime bar
+bounds, feature detection, cursor and CVar cleanup on every exit, schema versioning with
+migration, stable spell/item IDs with name fallback, load semantics that empty slots and
+report duplicates, hardened slash parsing, and a dropdown that refreshes after save and
+delete. Row-level detail is the inventory table in `docs/COMPATIBILITY.md`; `docs/TESTING.md`
+is the checklist that proves each row. Nothing there is done until G2 runs on N'Zoth.
 
-- Action-bar count is dynamic (bonus bars, `HasBonusActionBar`), and the
-  hardcoded `MAX_ACTIONS = 144` (`ActionBarProfiles.lua:5`) is unverified.
-- Spell restore matches `name + " " + rank` against the spellbook
-  (`ActionBarProfiles.lua:84-90`). Turtle WoW uses 3.x-style spell IDs and
-  retuned ranks, so string matching is the fragile part of the addon.
-- Items are restored by display name (`ActionBarProfiles.lua:97-124`), which
-  breaks on reagents, named crafted goods, and items not in the bag.
-- Macro restore depends on SuperWoW's `GetSuperMacroInfo`
-  (`ActionBarProfiles.lua:151`), which is not a vanilla function.
-- `SetCVar("autoSelfCast", 0)` is used to make `Pickup*` behave
-  (`ActionBarProfiles.lua:30-31`), and its restore must be guaranteed.
+## Goals
 
-## Milestones
-
-- **M0 — Baseline.** Run the unmodified addon on OctoWoW. Record which bars
-  exist, which save/load round-trips succeed, and every chat error printed.
-  Output: `docs/COMPATIBILITY.md` "field notes" filled in.
-  Probe surface: `/abp diag`, `/abp dump [profile]`, `/abp cursor`.
-- **M1 — Correctness.** Runtime bar bounds, feature detection for SuperWoW,
-  cursor cleanup on all paths, CVar restore on all paths, `string.gfind`
-  preserved, single chat-print helper.
-- **M2 — Persistence.** SavedVariables schema version key, migration, profile
-  entries keyed by stable IDs (spell ID, item ID) with name fallback, respec
-  and missing-spell reporting that names the slot.
-- **M3 — Interface.** Slash-command parsing hardened (trim, quoting, `/abp
-  help`), sorted profile list, GUI refresh after save/delete, minimap drag
-  preserved, no frame leaking on UI load.
-
-Status: the M1, M2 and M3 code is in the tree, and M4 was dropped as a goal.
-M0 is half done offline: the SavedVariables on disk, the DLL string tables and the profile format are
-recorded in `docs/COMPATIBILITY.md`, and the in-game rows stay open until `/abp diag` output is
-pasted in from N'Zoth.
-None of the three is done by the definition of done: the M1-M3 checklists in
-`docs/TESTING.md` have to be run on N'Zoth and the numbers written into
-`docs/COMPATIBILITY.md`. M3 has one extra gate — the split files
-(`core.lua`, `commands.lua`, `gui.lua`) are not in the TOC, so the client is
-still running the monolith.
+- **G1 — Deploy the split.** The TOC loads only the monolith, so `core.lua`, `commands.lua`
+  and `gui.lua` never run. Load `core.lua` → `commands.lua` → `gui.lua` → XML, then delete
+  the duplicated bodies from `ActionBarProfiles.lua`.
+- **G2 — Verify on N'Zoth.** Every checklist row in `docs/TESTING.md` and every field-note
+  row marked **verify in game** is unproven. Paste the probe output into the capture block;
+  the numbers decide which clearing attempts `ABP_EmptySlotAction` (`core.lua:120`) keeps.
+- **G3 — Bug fixes, as G2 reports them.** These rows cannot be answered offline: which call
+  empties a bar slot; whether `PlaceAction` on a filled slot leaves the old action on the
+  cursor; the `SetAction` tooltip shape versus the stored name+rank; a bonus bar whose slot
+  index starts above the 120-slot floor; `GetSuperMacroInfo` and `GetActionTexture` presence.
+- **G4 — General improvements.** Small, and no new persisted state: `/abp diff A B` built
+  from the existing read-only slot read, a confirm step before `/abp remove`, a GUI row
+  naming the last profile loaded, and a help block that fits on one screen.
+- **G5 — New features, considered before coded.** Only with feature detection, and only when
+  a failure cannot destroy a saved layout: a pre-load snapshot profile that is restorable by
+  name; copy a profile to another character on the account (`ABP_Layout` is account-wide on
+  this client); a load bound to the gear worn, whose equip event is unverified in this
+  ecosystem; auto-load at login. Each candidate gets a written pro/con note before code.
 
 ## Non-goals
 

@@ -15,7 +15,7 @@ The repo root is the addon folder inside the live client, so edits are live on
 
 The split is the layout, and the TOC must load every file in it:
 
-- `ActionBarProfiles.toc` — header + load order: `core.lua`, `commands.lua`,
+- `TurtleActionBarProfiles.toc` — header + load order: `core.lua`, `commands.lua`,
   `gui.lua`, then `ActionBarProfiles.xml`
 - `core.lua` — bar-geometry probes, save/load, persistence, migration
 - `commands.lua` — slash parsing and dispatch
@@ -32,6 +32,10 @@ move into the split, and never ship two definitions of the same global.
 ## Naming
 
 - Addon globals: `ABP_` prefix. Frames: `ABP_<Purpose>`, e.g. `ABP_DropDownMenu`.
+- Addon folder and TOC file share one name: `TurtleActionBarProfiles/` with
+  `TurtleActionBarProfiles.toc`, because the client loads `<folder>\<folder>.toc`.
+  `ActionBarProfiles.lua` and `ActionBarProfiles.xml` are load-order names, not the project name.
+  `## SavedVariables` land in `SavedVariables/<folder>.lua`, so the folder name is the saved-data file name.
 - Functions: `ABP_<Verb><Object>`, e.g. `ABP_SaveProfile`, `ABPButton_UpdatePosition`.
   The `ABPButton_` prefix is legacy minimap code; keep it, do not rename.
 - Locals for module state; do not rely on `this`/`event` outside XML scripts.
@@ -41,8 +45,9 @@ move into the split, and never ship two definitions of the same global.
 
 ```
 ## Interface: 11200
-## Title: ActionBarProfiles
+## Title: |cffabd473Turtle|cffffffffActionBarProfiles
 ## Author: Ermean <Vanguard>, Emerald Dream 1.12.1, Feenix
+## X-Co-Author: Guthlaf, N'Zoth (OctoWoW)
 ## Notes: Save and load action bar profiles
 ## Version: <semver>
 ## SavedVariables: ABP_Layout, ABP_ButtonPosition
@@ -67,6 +72,10 @@ ABP_Layout[name .. " of " .. realm][profile] = {
   then stamp version 2 only after the profile round-trips successfully.
 - Names stay as display strings for display and fallback; IDs are the source of
   truth for placement.
+- Migration writes ids, not only the stamp: the scans a load has just run backfill `id` into name-only
+  entries, so a `version = 2` profile means the entries really carry ids.
+- Spell keys are one namespace: `base name` normalised for the `Name\nRank` and `Name: Rank 10` shapes,
+  keyed as `id`, `base#ranknumber`, `base rank`, then `base`. A name-only hit is reported as rank drift.
 - `ABP_ButtonPosition` stays a number in degrees.
 
 ## Lua style
@@ -74,9 +83,15 @@ ABP_Layout[name .. " of " .. realm][profile] = {
 - 4-space indent, semicolon-terminated statements as in the existing file, and
   spaces inside parens for readability (`for i = 1, n do`).
 - One `ABP_Print(text)` for all chat output, colour-coded by severity.
+- String work uses `string.find`, `string.gsub` and the `gfind` shim. No `string.match`, no
+  `string.gmatch`: Lua 5.0 has neither.
 - Guarded feature detection: `if GetSuperMacroInfo then ... else vanilla path end`.
 - No `pcall` wrapping for convenience: fix the branch, then use `pcall` only
   around user-facing load so a broken profile cannot leave the cursor dirty.
+- Probes that read client state are read-only: the shared tooltip is the only state they touch, owner
+  `UIParent`, so nothing appears on screen; no pickup, no CVar, no SavedVariables write.
+- A destructive probe names itself, requires its argument, warns before the first pickup, and prints the
+  result of every attempt (`/abp cleartest [slot]`).
 
 ## Git
 
