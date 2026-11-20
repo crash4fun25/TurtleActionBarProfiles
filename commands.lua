@@ -21,7 +21,7 @@ local function ABP_RefreshGUI()
 end
 
 local function ABP_PrintHelp()
-    ABP_Print( "ActionBarProfiles, by <Vanguard> of Kronos and Emerald Dream" );
+    ABP_Print( "Turtle ActionBarProfiles, by <Vanguard> of Kronos and Emerald Dream, co-authored by Guthlaf of N'Zoth" );
     ABP_Print( "/abp save [profileName] - saves the current action bars" );
     ABP_Print( "/abp load [profileName] - loads a saved profile" );
     ABP_Print( "/abp remove [profileName] - deletes a saved profile" );
@@ -29,7 +29,10 @@ local function ABP_PrintHelp()
     ABP_Print( "/abp bounds - prints the action-bar limits the client reports" );
     ABP_Print( "/abp diag - prints the client facts recorded in docs/COMPATIBILITY.md" );
     ABP_Print( "/abp dump [profileName] - counts what a saved profile holds" );
+    ABP_Print( "/abp check [profileName] - prints what a load would place and what it cannot, plus the bars as they stand. Read-only" );
+    ABP_Print( "/abp inspect [profileName] [slot] - compares the bars with a profile, slot by slot. Read-only" );
     ABP_Print( "/abp cursor - prints the cursor state after a save or load" );
+    ABP_Print( "/abp cleartest [slot] - probes which call empties a bar slot, and removes that slot's action" );
     ABP_Print( "Quote a name to keep spaces: /abp save \"frost mage\"" );
 end
 
@@ -68,8 +71,14 @@ function ABP_SlashCommand( msg )
         ABP_Diag();
     elseif ( lower == "dump" ) then
         ABP_DumpProfile( rest );
+    elseif ( lower == "check" ) then
+        ABP_CheckProfile( rest );
+    elseif ( lower == "inspect" ) then
+        ABP_Inspect( rest );
     elseif ( lower == "cursor" ) then
         ABP_Cursor();
+    elseif ( lower == "cleartest" ) then
+        ABP_ClearTest( rest );
     else
         ABP_Print( "Unknown command \""..word.."\": /abp help lists the commands.", "warn" );
     end
