@@ -1,6 +1,7 @@
 ## Interface: 11200
-## Title: ActionBarProfiles
+## Title: |cffabd473Turtle|cffffffffActionBarProfiles
 ## Author: Ermean <Vanguard>, Emerald Dream 1.12.1, Feenix
+## X-Co-Author: Guthlaf, N'Zoth (OctoWoW)
 ## Notes: Save and load action bar profiles
 ## Version: 1.2
 ## SavedVariables: ABP_Layout, ABP_ButtonPosition

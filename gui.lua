@@ -151,7 +151,7 @@ function ABP_OnEvent()
     end );
 
     if ( not ok ) then
-        ABP_Print( "ActionBarProfiles could not finish loading its saved variables: "..tostring(err), "error" );
+        ABP_Print( "Turtle ActionBarProfiles could not finish loading its saved variables: "..tostring(err), "error" );
     end
 end
 
