@@ -1,28 +1,33 @@
-# AGENTS.md — ActionBarProfiles
+# AGENTS.md — Turtle ActionBarProfiles
 
 Agent-facing guidelines for this repo. Read `docs/GOALS.md` for scope and
 `docs/COMPATIBILITY.md` for API facts before writing code.
 
 ## Goal
 
-Adapt the inherited 1.12 ActionBarProfiles addon so it runs correctly on the
-OctoWoW server (Turtle WoW core, client 1.12.1 with SuperWoW + ClassicAPI), then
+Adapt the inherited 1.12 ActionBarProfiles addon, renamed Turtle ActionBarProfiles, so
+it runs correctly on the OctoWoW server (Turtle WoW core, client 1.12.1 with SuperWoW
++ ClassicAPI), then
 extend it: stable ID-based restore, safe action-bar bounds, versioned
 SavedVariables, and a cleaner GUI.
 
 ## Ground truth for this workspace
 
 - This repo **is** the live addon folder
-  (`Interface/AddOns/ActionBarProfiles`). Every edit is deployed on the next
-  `/reload`. Never edit files you do not intend to ship.
+  (`Interface/AddOns/TurtleActionBarProfiles`). Every edit is deployed on the next
+  `/reload`; a folder rename needs a client restart, because the addon list is built at login.
+  Never edit files you do not intend to ship.
 - `ActionBarProfiles_bak` is a read-only reference copy of the original. Do not
   touch it.
+  `ActionBarProfiles` is a symlink to this folder, kept so old paths resolve; it has no
+  matching TOC, so the client ignores it.
 - Target client: 1.12.1. Loaded DLLs include `SuperWoWhook.dll`,
   `ClassicAPI.dll`, `VanillaHelpers.dll`, `VanillaFixes.dll`, `nampower.dll`.
-- Target server/realm: `play.octowow.st`, realm `N'Zoth` (Turtle WoW core fork).
 - Lua is **5.0**: `string.gfind` exists, `string.gmatch` does not, `getglobal`
   and `mod` exist, `this` and `event` are implicit script globals.
-- SavedVariables: `ABP_Layout`, `ABP_ButtonPosition` (`ActionBarProfiles.toc:5`).
+- SavedVariables: `ABP_Layout`, `ABP_ButtonPosition` (`TurtleActionBarProfiles.toc:7`), and the
+  client stores them in `SavedVariables/<addon-folder-name>.lua`, so the folder name is the
+  saved-data file name.
 - No `lua`, `luac`, `luacheck`, or `xmllint` on this machine. Verification is
   in-game, not static.
 
@@ -36,12 +41,14 @@ SavedVariables, and a cleaner GUI.
    behaviour when they are absent.
 3. Never hardcode action-bar limits. Read them at runtime
    (`GetNumActionBars()`, `GetMaxActionButtons()`, ClassicAPI `HasBonusActionBar`).
-   The inherited `MAX_ACTIONS = 144` (`ActionBarProfiles.lua:5`) is unverified.
+   The inherited `MAX_ACTIONS = 144` (`../ActionBarProfiles_bak/ActionBarProfiles.lua:5`) is unverified;
+   the live tree reads the limit through `ABP_ActionSlotLimit` (`ActionBarProfiles.lua:49`).
 4. Cursor discipline: every `Pickup*` path ends in `PlaceAction` or
-   `ClearCursor`, on success *and* failure. No half-picked-up cursor state.
+   `ClearCursor`, on success *and* failure. No half-picked-up cursor state. A save and a load
+   clear the cursor before the first pickup as well as after the last one.
 5. Restore CVars exactly as found. `autoSelfCast` is forced to 0 during
-   save/load (`ActionBarProfiles.lua:30-31`); keep the restore on every exit,
-   including error paths.
+   save/load (`ActionBarProfiles.lua:838-839`, `ActionBarProfiles.lua:1057-1058`); keep the restore on
+   every exit, including error paths.
 6. SavedVariables are player data. Add a schema version key, migrate forward on
    load, never invalidate an existing `ABP_Layout` table.
 7. Keep global pollution low: `local` for state, one `ABP_` namespace for
@@ -49,15 +56,26 @@ SavedVariables, and a cleaner GUI.
 8. No bundled libraries (no Ace2, FuBar, Tablet). The addon stays
    dependency-free; SuperWoW and ClassicAPI are client features, not vendored
    libs.
-9. Prefer IDs over name strings for restore: ClassicAPI `GetInventoryItemID`,
+9. Prefer IDs over name strings for restore: the item link (it carries the item ID
+   and the exact name on a stock client), ClassicAPI `GetInventoryItemID`,
    `GetContainerItemID`, and SuperWoW's `GetSpellName`, which returns a spell ID
    as its 3rd value (`../SuperAPI/SuperAPI.lua:113`). Keep name matching only as
-   the fallback path.
-10. UI stays XML-declared (`ActionBarProfiles.xml`) plus Lua frames for dynamic
+   the fallback path, and normalise the name (trim, lower case) on both sides.
+10. A load has to leave the bars in the state of the loaded profile. Empty the slots the profile has no
+    entry for, verify with `HasAction`, and report a slot the client will not empty. An entry the client
+    cannot place empties its slot as well: search every source first (spell book, macro index, equipment,
+    bags, and a button the profile has no entry for), re-read the item locations for every item entry, then
+    clear and print the reason. Read the button back after every placement before counting it as placed.
+    Never destroy a player item to empty a slot: `DeleteCursorItem` runs only when the cursor holds no item.
+11. A probe that measures client state is read-only: the shared tooltip is the only state it touches,
+    owner `UIParent`, no pickup, no CVar, no SavedVariables write. Destructive probes (`/abp cleartest`)
+    require their argument and warn before the first pickup.
+12. UI stays XML-declared (`ActionBarProfiles.xml`) plus Lua frames for dynamic
     bits. The minimap icon keeps right-button drag positioning.
-11. Preserve the MIT `LICENSE` text and the original author credit
-    (`ActionBarProfiles.toc:3`). New authors go below the original line.
-12. Markdown in this folder ships inside the addon. Keep docs out of the TOC and
+13. Preserve the MIT `LICENSE` text and the original author credit
+    (`TurtleActionBarProfiles.toc:3`). New authors go below the original line, as
+    `## X-Co-Author:` (the 1.12 TOC parser skips `X-` fields).
+14. Markdown in this folder ships inside the addon. Keep docs out of the TOC and
     keep the docs set small.
 
 ## Code conventions
@@ -78,8 +96,11 @@ SavedVariables, and a cleaner GUI.
 
 No automated tests exist. Every change is verified in game against the checklist
 in `docs/TESTING.md`, and that checklist is the definition of done. Minimum smoke
-test: `/reload`, `/abp list`, `/abp save test`, `/abp load test`,
-`/abp remove test`, minimap icon click and right-drag.
+test: `/reload`, `/abp list`, `/abp save test`, `/abp load test` (the summary line counts placed,
+emptied, entries not available, slots that would not empty), `/abp check test`, `/abp inspect`,
+`/abp remove test`, minimap icon click and right-drag. `/abp check` and `/abp inspect` move nothing;
+`/abp cleartest [slot]` removes that slot's action, so run it only where a field-notes row is being
+filled.
 
 ## Non-goals
 
